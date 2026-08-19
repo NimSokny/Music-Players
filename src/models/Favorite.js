@@ -31,11 +31,17 @@ class Favorite {
        FROM songs s
        INNER JOIN favorites f ON s.id = f.song_id
        WHERE f.user_id = ?
-       ORDER BY f.created_at DESC
-       LIMIT ? OFFSET ?`,
-      [userId, limit, offset]
+       ORDER BY f.created_at DESC`,
+      [userId]
     );
-    return rows;
+    
+    // Apply pagination in JavaScript
+    const parsedLimit = parseInt(limit);
+    const parsedOffset = parseInt(offset);
+    const safeLimit = isNaN(parsedLimit) ? 50 : parsedLimit;
+    const safeOffset = isNaN(parsedOffset) ? 0 : parsedOffset;
+    
+    return rows.slice(safeOffset, safeOffset + safeLimit);
   }
 
   static async getFavoriteIds(userId) {

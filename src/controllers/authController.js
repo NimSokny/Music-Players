@@ -1,5 +1,7 @@
 const bcrypt = require('bcryptjs');
+const fs = require('fs');
 const jwt = require('jsonwebtoken');
+const path = require('path');
 const User = require('../models/User');
 const config = require('../config/config');
 
@@ -115,10 +117,28 @@ exports.getProfile = async (req, res) => {
 // Update user profile
 exports.updateProfile = async (req, res) => {
   try {
-    const { name, avatar } = req.body;
+    const { name, avatar, bio } = req.body;
     const userId = req.user.userId;
 
-    const updatedUser = await User.update(userId, { name, avatar });
+    // If an avatar image file was uploaded (multipart), prefer the file path
+    let avatarPath = avatar;
+    const currentUser = await User.findById(userId);
+
+    if (req.file) {
+      avatarPath = '/uploads/avatars/' + req.file.filename;
+
+      // Clean up the previous avatar file (if any) to avoid orphaned files
+      if (currentUser && currentUser.avatar && currentUser.avatar !== avatarPath) {
+        const oldFile = path.join(__dirname, '../../', String(currentUser.avatar).replace(/^\//, ''));
+        fs.unlink(oldFile, () => {});
+      }
+    } else if (avatar === null && currentUser && currentUser.avatar) {
+      // Avatar explicitly cleared — remove the stored file too
+      const oldFile = path.join(__dirname, '../../', String(currentUser.avatar).replace(/^\//, ''));
+      fs.unlink(oldFile, () => {});
+    }
+
+    const updatedUser = await User.update(userId, { name, avatar: avatarPath, bio });
 
     res.json({
       message: 'Profile updated successfully',
@@ -126,7 +146,8 @@ exports.updateProfile = async (req, res) => {
         id: updatedUser.id,
         name: updatedUser.name,
         email: updatedUser.email,
-        avatar: updatedUser.avatar
+        avatar: updatedUser.avatar,
+        bio: updatedUser.bio
       }
     });
   } catch (error) {

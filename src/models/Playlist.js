@@ -70,6 +70,29 @@ class Playlist {
     return result;
   }
 
+  static async addSongs(playlistId, songIds) {
+    if (!Array.isArray(songIds) || songIds.length === 0) {
+      return { affectedRows: 0 };
+    }
+    const uniqueIds = [...new Set(songIds.map(id => parseInt(id)).filter(id => Number.isInteger(id) && id > 0))];
+    if (uniqueIds.length === 0) {
+      return { affectedRows: 0 };
+    }
+
+    const values = [];
+    const placeholders = [];
+    for (const songId of uniqueIds) {
+      placeholders.push('(?, ?)');
+      values.push(playlistId, songId);
+    }
+
+    const [result] = await pool.execute(
+      `INSERT IGNORE INTO playlist_songs (playlist_id, song_id) VALUES ${placeholders.join(', ')}`,
+      values
+    );
+    return result;
+  }
+
   static async removeSong(playlistId, songId) {
     const [result] = await pool.execute(
       'DELETE FROM playlist_songs WHERE playlist_id = ? AND song_id = ?',
@@ -104,6 +127,25 @@ class Playlist {
       [playlistId, songId]
     );
     return rows.length > 0;
+  }
+
+  static async findByUser(userId) {
+    const [rows] = await pool.execute(
+      `SELECT p.*, (SELECT COUNT(*) FROM playlist_songs ps WHERE ps.playlist_id = p.id) as song_count
+       FROM playlists p
+       WHERE p.user_id = ?
+       ORDER BY p.created_at DESC`,
+      [userId]
+    );
+    return rows;
+  }
+
+  static async countByUser(userId) {
+    const [rows] = await pool.execute(
+      'SELECT COUNT(*) as total FROM playlists WHERE user_id = ?',
+      [userId]
+    );
+    return rows[0].total;
   }
 }
 

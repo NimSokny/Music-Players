@@ -185,6 +185,37 @@ exports.addSongToPlaylist = async (req, res) => {
   }
 };
 
+exports.addSongsToPlaylist = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { song_ids } = req.body;
+
+    if (!Array.isArray(song_ids) || song_ids.length === 0) {
+      return res.status(400).json({ error: 'song_ids array is required' });
+    }
+
+    const playlist = await Playlist.findById(id);
+    if (!playlist) {
+      return res.status(404).json({ error: 'Playlist not found' });
+    }
+
+    if (playlist.user_id !== req.user.userId) {
+      return res.status(403).json({ error: 'Access denied' });
+    }
+
+    const result = await Playlist.addSongs(id, song_ids);
+    const addedCount = result.affectedRows || 0;
+
+    res.json({
+      message: `Added ${addedCount} song${addedCount === 1 ? '' : 's'} to playlist`,
+      added_count: addedCount
+    });
+  } catch (error) {
+    console.error('Bulk add songs to playlist error:', error);
+    res.status(500).json({ error: 'Failed to add songs to playlist' });
+  }
+};
+
 exports.removeSongFromPlaylist = async (req, res) => {
   try {
     const { id, song_id } = req.params;

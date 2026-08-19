@@ -69,7 +69,8 @@ exports.uploadSong = async (req, res) => {
       genre: genre || null,
       cover_image: coverImage ? `/uploads/covers/${coverImage.filename}` : null,
       audio_file: `/uploads/songs/${audioFile.filename}`,
-      duration: duration ? parseInt(duration) : null
+      duration: duration ? parseInt(duration) : null,
+      uploaded_by: req.user.userId
     });
 
     if (playlist_id) {
@@ -198,5 +199,28 @@ exports.recordPlay = async (req, res) => {
   } catch (error) {
     console.error('Record play error:', error);
     res.status(500).json({ error: 'Failed to record play' });
+  }
+};
+
+exports.getUserSongs = async (req, res) => {
+  try {
+    const userId = parseInt(req.user.userId);
+    const { limit = 50, offset = 0 } = req.query;
+
+    const songs = await Song.findByUser(userId, parseInt(limit), parseInt(offset));
+    const total = await Song.countByUser(userId);
+
+    res.json({
+      songs,
+      pagination: {
+        total,
+        limit: parseInt(limit),
+        offset: parseInt(offset),
+        hasMore: parseInt(offset) + parseInt(limit) < total
+      }
+    });
+  } catch (error) {
+    console.error('Get user songs error:', error);
+    res.status(500).json({ error: 'Failed to fetch user songs' });
   }
 };

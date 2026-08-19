@@ -16,7 +16,7 @@ class User {
   // Find user by ID
   static async findById(id) {
     const [rows] = await pool.execute(
-      'SELECT id, name, email, avatar, created_at FROM users WHERE id = ?',
+      'SELECT id, name, email, avatar, display_name, bio, created_at FROM users WHERE id = ?',
       [id]
     );
     return rows[0];
@@ -33,17 +33,21 @@ class User {
 
   // Update user profile
   static async update(id, userData) {
-    const { name, avatar } = userData;
+    const { name, avatar, bio } = userData;
     const updates = [];
     const values = [];
 
-    if (name) {
+    if (name !== undefined) {
       updates.push('name = ?');
       values.push(name);
     }
-    if (avatar) {
+    if (avatar !== undefined) {
       updates.push('avatar = ?');
       values.push(avatar);
+    }
+    if (bio !== undefined) {
+      updates.push('bio = ?');
+      values.push(bio);
     }
 
     if (updates.length === 0) return this.findById(id);

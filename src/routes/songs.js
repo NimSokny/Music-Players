@@ -7,6 +7,7 @@ const { uploadSong } = require('../middleware/upload');
 router.get('/', songController.getAllSongs);
 router.get('/genres', songController.getGenres);
 router.get('/most-played', songController.getMostPlayed);
+router.get('/user', authenticateToken, songController.getUserSongs);
 router.get('/:id', songController.getSongById);
 
 router.post('/', authenticateToken, uploadSong, songController.uploadSong);

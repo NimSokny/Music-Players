@@ -16,6 +16,9 @@ app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 const authRoutes = require('./routes/auth');
 const songRoutes = require('./routes/songs');
 const playlistRoutes = require('./routes/playlists');
+const profileRoutes = require('./routes/profile');
+const postRoutes = require('./routes/posts');
+const userRoutes = require('./routes/users');
 
 app.get('/', (req, res) => {
   res.json({
@@ -28,6 +31,9 @@ app.get('/', (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/songs', songRoutes);
 app.use('/api/playlists', playlistRoutes);
+app.use('/api/profile', profileRoutes);
+app.use('/api/posts', postRoutes);
+app.use('/api/users', userRoutes);
 
 app.get('/health', (req, res) => {
   res.json({ status: 'OK', timestamp: new Date().toISOString() });
@@ -63,7 +69,7 @@ const startServer = async () => {
     app.listen(config.port, '0.0.0.0', () => {
       console.log(`Server running on port ${config.port}`);
       console.log(`Environment: ${config.nodeEnv}`);
-      console.log(`API URL: http://192.168.108.163:${config.port}`);
+      console.log(`API URL: http://localhost:${config.port}`);
     });
   } catch (error) {
     console.error('Failed to start server:', error);

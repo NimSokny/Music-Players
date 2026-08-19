@@ -25,12 +25,21 @@ const addSongValidation = [
     .withMessage('Song ID must be an integer')
 ];
 
+const addSongsValidation = [
+  body('song_ids')
+    .isArray({ min: 1 })
+    .withMessage('song_ids must be a non-empty array')
+    .custom((ids) => ids.every((id) => Number.isInteger(id)))
+    .withMessage('song_ids must contain only integers')
+];
+
 router.get('/', authenticateToken, playlistController.getUserPlaylists);
 router.get('/:id', authenticateToken, playlistController.getPlaylistById);
 router.post('/', authenticateToken, uploadPlaylistCover, createPlaylistValidation, validate, playlistController.createPlaylist);
 router.put('/:id', authenticateToken, uploadPlaylistCover, createPlaylistValidation, validate, playlistController.updatePlaylist);
 router.delete('/:id', authenticateToken, playlistController.deletePlaylist);
 router.post('/:id/songs', authenticateToken, addSongValidation, validate, playlistController.addSongToPlaylist);
+router.post('/:id/songs/bulk', authenticateToken, addSongsValidation, validate, playlistController.addSongsToPlaylist);
 router.delete('/:id/songs/:song_id', authenticateToken, playlistController.removeSongFromPlaylist);
 
 router.post('/favorites/toggle', authenticateToken, favoriteController.toggleFavorite);

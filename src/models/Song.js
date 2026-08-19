@@ -2,11 +2,11 @@ const { pool } = require('../config/database');
 
 class Song {
   static async create(songData) {
-    const { title, artist, album, genre, cover_image, audio_file, duration } = songData;
+    const { title, artist, album, genre, cover_image, audio_file, duration, uploaded_by } = songData;
     
     const [result] = await pool.execute(
-      'INSERT INTO songs (title, artist, album, genre, cover_image, audio_file, duration) VALUES (?, ?, ?, ?, ?, ?, ?)',
-      [title, artist, album, genre, cover_image, audio_file, duration]
+      'INSERT INTO songs (title, artist, album, genre, cover_image, audio_file, duration, uploaded_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      [title, artist, album, genre, cover_image, audio_file, duration, uploaded_by || null]
     );
     
     return this.findById(result.insertId);
@@ -56,19 +56,27 @@ class Song {
         break;
     }
 
-    query += ' LIMIT ? OFFSET ?';
-    params.push(limit, offset);
-
     const [rows] = await pool.execute(query, params);
-    return rows;
+    
+    // Apply pagination in JavaScript
+    const parsedLimit = parseInt(limit);
+    const parsedOffset = parseInt(offset);
+    const safeLimit = isNaN(parsedLimit) ? 50 : parsedLimit;
+    const safeOffset = isNaN(parsedOffset) ? 0 : parsedOffset;
+    
+    return rows.slice(safeOffset, safeOffset + safeLimit);
   }
 
   static async findMostPlayed(limit = 20) {
     const [rows] = await pool.execute(
-      'SELECT * FROM songs WHERE play_count > 0 ORDER BY play_count DESC LIMIT ?',
-      [limit]
+      'SELECT * FROM songs WHERE play_count > 0 ORDER BY play_count DESC'
     );
-    return rows;
+    
+    // Apply pagination in JavaScript
+    const parsedLimit = parseInt(limit);
+    const safeLimit = isNaN(parsedLimit) ? 20 : parsedLimit;
+    
+    return rows.slice(0, safeLimit);
   }
 
   static async incrementPlayCount(id) {
@@ -133,9 +141,49 @@ class Song {
 
   static async getGenres() {
     const [rows] = await pool.execute(
-      'SELECT DISTINCT genre FROM songs WHERE genre IS NOT NULL AND genre != "" ORDER BY genre ASC'
+      `SELECT genre, COUNT(*) as count
+       FROM songs
+       WHERE genre IS NOT NULL AND genre != ''
+       GROUP BY genre
+       ORDER BY genre ASC`
     );
-    return rows.map(r => r.genre);
+    return rows.map(r => ({ genre: r.genre, count: r.count }));
+  }
+
+  static async findByUser(userId, limit = 50, offset = 0) {
+    const parsedUserId = parseInt(userId);
+    const parsedLimit = parseInt(limit);
+    const parsedOffset = parseInt(offset);
+    
+    // Ensure values are valid integers, fallback to defaults
+    const safeUserId = isNaN(parsedUserId) ? 0 : parsedUserId;
+    const safeLimit = isNaN(parsedLimit) ? 50 : parsedLimit;
+    const safeOffset = isNaN(parsedOffset) ? 0 : parsedOffset;
+    
+    // Try without LIMIT/OFFSET first to avoid MySQL parameter binding issues
+    const [rows] = await pool.execute(
+      'SELECT * FROM songs WHERE uploaded_by = ? ORDER BY created_at DESC',
+      [safeUserId]
+    );
+    
+    // Apply pagination in JavaScript
+    return rows.slice(safeOffset, safeOffset + safeLimit);
+  }
+
+  static async countByUser(userId) {
+    // Only count songs uploaded by the specific user
+    const [rows] = await pool.execute(
+      'SELECT COUNT(*) as total FROM songs WHERE uploaded_by = ?',
+      [userId]
+    );
+    return rows[0].total;
+  }
+
+  static async totalPlays() {
+    const [rows] = await pool.execute(
+      'SELECT COALESCE(SUM(play_count), 0) as total FROM songs'
+    );
+    return rows[0].total;
   }
 }
 

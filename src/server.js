@@ -69,7 +69,7 @@ const startServer = async () => {
     app.listen(config.port, '0.0.0.0', () => {
       console.log(`Server running on port ${config.port}`);
       console.log(`Environment: ${config.nodeEnv}`);
-      console.log(`API URL: http://localhost:${config.port}`);
+      console.log(`API URL: http://13.211.233.166:${config.port}`);
     });
   } catch (error) {
     console.error('Failed to start server:', error);
